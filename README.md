@@ -36,7 +36,11 @@ python build_index.py            # stemmed index used by the interface (< 2 s)
 python build_index.py --all      # also the other two configurations of the report
 ```
 
-It prints vocabulary size, postings, tokens and index size and saves `index/index_stop+stem.pkl`.
+It prints vocabulary size, postings, tokens and index size and saves
+`index/index_stop+stem.json`. It also writes a pickle copy for format comparison,
+but the application and CLI load only JSON; pickle is no longer part of startup
+because loading it can execute code. The JSON index is checked for a collection
+fingerprint and rebuilt if the data or text-processing settings change.
 (Starting the interface or the CLI builds the index automatically if it is missing, so this step is optional.)
 
 ## 3. Run queries
@@ -47,10 +51,12 @@ It prints vocabulary size, postings, tokens and index size and saves `index/inde
 python app.py                    # then open http://127.0.0.1:5000
 ```
 
-Type a query and see the top 10 results with title, document number, score and a highlighted snippet.
+Type a query and see ten results per page with title, document number, score and a highlighted snippet.
 Choose **Ranked** or **Boolean / phrase** mode and, in ranked mode, the model
 (hybrid, BM25 + feedback, BM25, tf-idf, LSI). Clicking a title opens the whole record.
-A JSON version is at `/api/search?q=heat+transfer&mode=ranked&model=bm25`.
+A JSON version is at `/api/search?q=heat+transfer&mode=ranked&model=bm25&limit=10&offset=0`.
+Unknown words offer a conservative spelling suggestion based only on words that occur
+in the Cranfield collection.
 Set `PORT` or `HOST` environment variables to change the address. The first start takes a few seconds
 (it factorises the matrix for LSI and caches it in `index/`).
 
@@ -74,7 +80,7 @@ Typos (`(boundary`, `"boundary layer`, `boundary AND`) give a message, never a t
 
 ```bash
 python run_experiments.py          # about 10 s; add --fast to skip the cross-fitted tuning
-python -m pytest                   # 90 tests, about 10 s (needs requirements-dev.txt)
+python -m pytest                   # 96 passing tests and 1 skipped, about 20 s (needs requirements-dev.txt)
 ```
 
 `run_experiments.py` rebuilds all configurations and writes to `results/`:
@@ -145,10 +151,10 @@ cran.all.1400 cran.qry cranqrel          data/
 ```
 app.py  build_index.py  search_cli.py  run_experiments.py   entry points
 cranfield.py textproc.py index.py boolean.py ranking.py lsi.py improve.py fusion.py
-metrics.py engine.py snippets.py config.py                  modules
+metrics.py engine.py snippets.py suggest.py config.py         modules
 templates/ static/        web pages and style
 data/                     Cranfield files + stop-word list (from the course pack)
-tests/                    90 tests (guide tables G.2, G.3, G.4 are test cases)
+tests/                    96 passing tests and 1 skipped (guide tables G.2, G.3, G.4 are test cases)
 docs/REPORT.md  docs/DEMO.md   report draft and demonstration script
 ```
 

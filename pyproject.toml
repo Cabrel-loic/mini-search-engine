@@ -1,0 +1,9 @@
+[project]
+name = "ubasearch"
+version = "1.0.0"
+description = "A Cranfield information retrieval mini search engine"
+requires-python = ">=3.9"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

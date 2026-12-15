@@ -1,0 +1,10 @@
+configuration,P@10,MAP,nDCG@10
+"tf-idf with cosine, no stemming",0.2044,0.2542,0.3096
+"tf-idf with cosine, Porter stemming",0.2209,0.2764,0.3369
+"BM25, no stemming",0.2307,0.2909,0.3557
+"BM25, Porter stemming",0.2387,0.3146,0.3724
+"BM25 + Rocchio PRF, guide settings (k=10, m=10, w=0.5)",0.2573,0.3386,0.3888
+"BM25 + Rocchio PRF, tuned (k=8, m=10, w=1.0, scaled, score-weighted)",0.2742,0.3618,0.4145
+"LSI, 150 dimensions",0.2773,0.3568,0.4189
+"Hybrid: PRF-BM25 + LSI (alpha 0.5, shipped engine)",0.2867,0.3767,0.4322
+"Hybrid, settings chosen on the other half (fair test)",0.2844,0.3709,0.4289
