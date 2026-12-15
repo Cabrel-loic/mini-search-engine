@@ -1,4 +1,4 @@
-# UBaSearch: a mini search engine for the Cranfield collection
+# A mini search engine for the Cranfield collection
 
 Information Retrieval project, NAHPI, The University of Bamenda, 2026/2027.
 
