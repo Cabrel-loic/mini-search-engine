@@ -7,3 +7,4 @@ index/
 results/_index_timing*
 IR_Mini_Search_Engine_Project
 cranfield.py
+.mypy_cache
