@@ -1,6 +1,6 @@
 """Reading the Cranfield collection (milestone M1).
 
-Three files make up the collection:
+Three files make up the collection: 
 
 * ``cran.all.1400``  documents, fields ``.I`` ``.T`` ``.A`` ``.B`` ``.W``
 * ``cran.qry``       queries, fields ``.I`` and ``.W``
