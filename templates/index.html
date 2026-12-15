@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}{% if q %}{{ q }} – {% endif %}UBaSearch{% endblock %}
+{% block content %}
+<form class="search" action="{{ url_for('home') }}" method="get" role="search">
+  <div class="query-row">
+    <div class="field">
+      <label class="visually-hidden" for="q">Query</label>
+      <input id="q" name="q" type="search" value="{{ q }}" maxlength="500" autofocus
+             placeholder="Search the abstracts, or write a Boolean query" autocomplete="off"
+             enterkeyhint="search" spellcheck="false">
+      <button type="button" class="clear" id="clear-query" aria-label="Clear the query" hidden>&times;</button>
+    </div>
+    <button type="submit" class="go">
+      <span class="btn-label">Search</span>
+      <span class="spinner" aria-hidden="true"></span>
+    </button>
+  </div>
+  <fieldset class="options">
+    <legend class="visually-hidden">Search options</legend>
+    <div class="segment" role="radiogroup" aria-label="Query type">
+      <label><input type="radio" name="mode" value="ranked" {{ 'checked' if mode == 'ranked' }}> Ranked</label>
+      <label><input type="radio" name="mode" value="boolean" {{ 'checked' if mode == 'boolean' }}> Boolean / phrase</label>
+    </div>
+    <label class="model" id="model-field">Model
+      <select id="model" name="model">
+        {% for key, label in models.items() %}
+        <option value="{{ key }}" data-blurb="{{ model_notes[key] }}" {{ 'selected' if key == model }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </fieldset>
+  <p class="model-note" id="model-blurb">{{ model_notes[model] }}</p>
+  <p class="hint"><kbd>/</kbd> focuses the query. A new search starts at page 1.</p>
+</form>
+
+{% if info %}
+  {% if info.suggestion %}
+  <p class="suggest" role="status">
+    Did you mean
+    <a href="{{ url_for('home', q=info.suggestion, mode=mode, model=model) }}">{{ info.suggestion }}</a>?
+  </p>
+  {% endif %}
+  {% if info.message %}<p class="notice" role="status">{{ info.message }}</p>{% endif %}
+  {% if info.ignored %}
+    <p class="notice soft">Ignored (stop words): {{ info.ignored | join(', ') }}</p>
+  {% endif %}
+  {% if info.expanded %}
+    <p class="expansion" role="status">Feedback added
+      {% for term in info.expanded %}<span>{{ term }}</span>{% endfor %}
+    </p>
+  {% endif %}
+  {% if info.hits %}
+    <p class="summary" role="status" aria-live="polite">
+      {% if info.mode == 'boolean' %}
+        {{ info.total }} matching document{{ '' if info.total == 1 else 's' }}
+      {% else %}
+        {{ info.total }} result{{ '' if info.total == 1 else 's' }} · {{ models[info.model] }}
+      {% endif %}
+      · {{ info.offset + 1 }}–{{ info.offset + info.hits|length }}
+      · {{ '%.0f'|format(info.seconds * 1000) }} ms
+    </p>
+    <ol class="results" start="{{ info.offset + 1 }}">
+      {% for hit in info.hits %}
+      <li>
+        <article class="hit">
+          <p class="rank" aria-hidden="true">{{ hit.rank }}</p>
+          <div class="hit-body">
+            <h2><a href="{{ url_for('document', doc_id=hit.doc_id, q=q, back=request.full_path) }}">{{ hit.title }}</a></h2>
+            <p class="meta">
+              Document {{ hit.doc_id }}
+              {% if info.mode == 'ranked' %} · score {{ '%.3f'|format(hit.score) }}{% endif %}
+              {% if hit.authors %} · {{ hit.authors }}{% endif %}
+            </p>
+            {% if hit.source %}
+            <p class="source">{{ hit.source }}</p>
+            {% endif %}
+            {% if info.mode == 'ranked' and info.hits[0].score > 0 %}
+            <div class="meter" title="Score relative to the first result on this page">
+              <span style="width: {{ (100 * hit.score / info.hits[0].score)|round(1) }}%"></span>
+            </div>
+            {% endif %}
+            {% if hit.snippet %}
+            <p class="snippet">{% for text, is_hit in hit.snippet %}{% if is_hit %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</p>
+            {% else %}
+            <p class="snippet muted">(no abstract)</p>
+            {% endif %}
+            {% if info.mode == 'ranked' and (hit.matched or hit.added or hit.parts) %}
+            <div class="why">
+              {% if hit.matched %}
+              <p><span class="why-label">Matched</span> {% for term in hit.matched %}<span class="chip">{{ term }}</span>{% endfor %}</p>
+              {% endif %}
+              {% if hit.added %}
+              <p><span class="why-label">From feedback</span> {% for term in hit.added %}<span class="chip added">{{ term }}</span>{% endfor %}</p>
+              {% endif %}
+              {% if hit.parts %}
+              <div class="shares" aria-label="Score shares">
+                <p>
+                  <span>BM25 + feedback {{ '%.0f'|format(hit.parts.bm25_feedback * 100) }}%</span>
+                  <span class="mini" aria-hidden="true"><i style="width: {{ (hit.parts.bm25_feedback * 100)|round(1) }}%"></i></span>
+                </p>
+                <p>
+                  <span>LSI {{ '%.0f'|format(hit.parts.lsi * 100) }}%</span>
+                  <span class="mini lsi" aria-hidden="true"><i style="width: {{ (hit.parts.lsi * 100)|round(1) }}%"></i></span>
+                </p>
+              </div>
+              {% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </article>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if info.pages > 1 %}
+    <nav class="pager" aria-label="Result pages">
+      {% if info.offset > 0 %}
+      <a class="pager-step" href="{{ url_for('home', q=q, mode=mode, model=model, page=info.page - 1) }}">Previous</a>
+      {% else %}
+      <span class="pager-edge">Previous</span>
+      {% endif %}
+      <div class="pager-mid">
+        <span class="pager-status">Page {{ info.page }} of {{ info.pages }}</span>
+        <div class="page-nums">
+          {% set ns = namespace(prev=0) %}
+          {% for n in range(1, info.pages + 1) %}
+            {% if n == 1 or n == info.pages or (n >= info.page - 2 and n <= info.page + 2) %}
+              {% if ns.prev and n > ns.prev + 1 %}<span class="gap" aria-hidden="true">…</span>{% endif %}
+              {% if n == info.page %}
+              <span class="num current" aria-current="page">{{ n }}</span>
+              {% else %}
+              <a class="num" href="{{ url_for('home', q=q, mode=mode, model=model, page=n) }}">{{ n }}</a>
+              {% endif %}
+              {% set ns.prev = n %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% if info.offset + info.limit < info.total %}
+      <a class="pager-step" href="{{ url_for('home', q=q, mode=mode, model=model, page=info.page + 1) }}">Next</a>
+      {% else %}
+      <span class="pager-edge">Next</span>
+      {% endif %}
+    </nav>
+    {% endif %}
+  {% endif %}
+{% else %}
+  <section class="welcome">
+    <div class="welcome-copy">
+      <p class="lede">Search {{ '{:,}'.format(stats.documents) }} abstracts of aerodynamics papers.
+         Ranked search orders them by relevance. Boolean / phrase mode keeps only the documents that match the expression.</p>
+      <ul class="capabilities">
+        <li><strong>Ranked</strong> Orders every abstract with BM25, feedback, tf-idf or LSI.</li>
+        <li><strong>Boolean</strong> AND, OR, NOT and brackets, with phrases in quotes.</li>
+        <li><strong>Why this hit</strong> Each result shows the terms that matched and, for the hybrid model, how BM25 and LSI contributed.</li>
+      </ul>
+    </div>
+    <div class="welcome-try">
+      <h2>Try one</h2>
+      <ul class="examples">
+        {% for label, text, ex_mode in examples %}
+        <li>
+          <a href="{{ url_for('home', q=text, mode=ex_mode, model=model) }}">
+            <span class="tag">{{ label }}</span>
+            <span class="example-text">{{ text }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <details class="syntax">
+      <summary>Boolean query syntax</summary>
+      <p><code>AND</code>, <code>OR</code>, <code>NOT</code> (precedence NOT, AND, OR), brackets <code>( )</code>
+         and quoted phrases <code>"boundary layer"</code>. Words next to each other mean AND.
+         Operators are case-insensitive. Results come in document order, ten to a page.</p>
+    </details>
+  </section>
+{% endif %}
+{% endblock %}

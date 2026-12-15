@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} – UBaSearch{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">UBaSearch</p>
+  <h1>{{ title }}</h1>
+  <p>{{ text }}</p>
+  <p><a class="back" href="{{ url_for('home') }}">Back to the search page</a></p>
+</section>
+{% endblock %}

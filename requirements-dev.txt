@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=7.4
+# Only used by one test, to check our own BM25 against the library. Never imported by the engine.
+rank_bm25>=0.2.2

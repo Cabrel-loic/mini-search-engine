@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Search 1,400 Cranfield aerodynamics abstracts.">
+  <title>{% block title %}UBaSearch{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="{{ url_for('home') }}">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32">
+            <rect width="32" height="32" rx="8" fill="currentColor"/>
+            <path d="M8 23V9h3.1l4.9 7.4L20.9 9H24v14h-2.5v-8.6L17.1 23h-2.2l-4.4-8.6V23H8z" fill="#f7f1e6"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">UBa<em>Search</em></span>
+          <span class="tagline">Cranfield aerodynamics collection</span>
+        </span>
+      </a>
+      <dl class="mast-stats">
+        <div>
+          <dt>Abstracts</dt>
+          <dd>{{ '{:,}'.format(stats.documents) }}</dd>
+        </div>
+        <div>
+          <dt>Index terms</dt>
+          <dd>{{ '{:,}'.format(stats.vocabulary) }}</dd>
+        </div>
+        <div>
+          <dt>Test queries</dt>
+          <dd>225</dd>
+        </div>
+      </dl>
+    </div>
+  </header>
+  <main id="content">{% block content %}{% endblock %}</main>
+  <footer class="site">
+    <p>UBaSearch · Information Retrieval project · NAHPI, The University of Bamenda</p>
+    <p>Cranfield 1400 · ranked retrieval, Boolean queries, and phrases</p>
+  </footer>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
