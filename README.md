@@ -19,7 +19,7 @@ queries and loses on 55 (randomisation test p = 0.0002). Full tables: `python ru
 
 ## 1. Install (Windows, macOS, Linux)
 
-Python 3.9 or newer is needed.
+Python 3.13 or newer is needed.
 
 ```bash
 python -m venv .venv
